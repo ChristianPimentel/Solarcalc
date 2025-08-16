@@ -11,6 +11,7 @@ import {
   Ruler,
   AlertCircle,
   CheckCircle2,
+  Maximize,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,9 @@ const formSchema = z.object({
     .number({ invalid_type_error: 'Must be a number' })
     .min(0.1, 'Width is required.'),
   otherMeasurements: z.string().optional(),
+  plateSize: z.coerce
+    .number({ invalid_type_error: 'Must be a number' })
+    .min(1, 'Plate size must be at least 1.'),
   plates: z.coerce
     .number({ invalid_type_error: 'Must be a number' })
     .int()
@@ -75,6 +79,7 @@ export function SolarCalcForm() {
       length: undefined,
       width: undefined,
       otherMeasurements: '',
+      plateSize: 45,
       plates: undefined,
       sections: undefined,
     },
@@ -91,7 +96,7 @@ export function SolarCalcForm() {
       });
 
       const calculation =
-        (values.plates * 45 - 24) / (values.sections - 1);
+        (values.plates * values.plateSize - 24) / (values.sections - 1);
 
       setResults({
         validation,
@@ -201,7 +206,20 @@ export function SolarCalcForm() {
                   </FormItem>
                 )}
               />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <FormField
+                  control={form.control}
+                  name="plateSize"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Plate Size (inches)</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="e.g., 45" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name="plates"
