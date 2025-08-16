@@ -50,11 +50,7 @@ const formSchema = z.object({
   plates: z.coerce
     .number({ invalid_type_error: 'Must be a number' })
     .int()
-    .min(1, 'Number of plates must be at least 1.'),
-  sections: z.coerce
-    .number({ invalid_type_error: 'Must be a number' })
-    .int()
-    .min(1, 'Number of sections must be at least 1.'),
+    .min(2, 'Number of plates must be at least 2 for calculation.'),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -78,7 +74,6 @@ export function SolarCalcForm() {
       width: undefined,
       plateSize: 45,
       plates: undefined,
-      sections: undefined,
     },
   });
 
@@ -91,13 +86,8 @@ export function SolarCalcForm() {
         width: values.width,
       });
 
-      let calculation;
-      if (values.sections === 1) {
-        calculation = (values.plates * values.plateSize - 24);
-      } else {
-        calculation =
-          (values.plates * values.plateSize - 24) / (values.sections - 1);
-      }
+      // User's formula: ((plates * plateSize) - 24) / (plates - 1)
+      const calculation = (values.plates * values.plateSize - 24) / (values.plates - 1);
       
       setResults({
         validation,
@@ -191,7 +181,7 @@ export function SolarCalcForm() {
                   )}
                 />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField
                   control={form.control}
                   name="plateSize"
@@ -213,19 +203,6 @@ export function SolarCalcForm() {
                       <FormLabel>Number of Plates</FormLabel>
                       <FormControl>
                         <Input type="number" placeholder="e.g., 12" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="sections"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Number of Ranch Sections</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="e.g., 3" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -273,12 +250,12 @@ export function SolarCalcForm() {
             
             {results.calculation !== null && (
               <div className="p-4 rounded-md bg-secondary/50">
-                <h3 className="font-semibold text-secondary-foreground mb-2">Calculated Plate Measurement</h3>
+                <h3 className="font-semibold text-secondary-foreground mb-2">Calculated Leg Distance</h3>
                 <p className="text-3xl font-bold text-primary">
                   {results.calculation.toFixed(2)} inches
                 </p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  This is the calculated length based on your inputs.
+                  This is the calculated distance between rail feet based on your inputs.
                 </p>
               </div>
             )}
