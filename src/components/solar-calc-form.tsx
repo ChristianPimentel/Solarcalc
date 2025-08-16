@@ -32,7 +32,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { validateRailMeasurements } from '@/ai/flows/validate-rail-measurements';
@@ -45,7 +44,6 @@ const formSchema = z.object({
   width: z.coerce
     .number({ invalid_type_error: 'Must be a number' })
     .min(0.1, 'Width is required.'),
-  otherMeasurements: z.string().optional(),
   plateSize: z.coerce
     .number({ invalid_type_error: 'Must be a number' })
     .min(1, 'Plate size must be at least 1.'),
@@ -56,7 +54,7 @@ const formSchema = z.object({
   sections: z.coerce
     .number({ invalid_type_error: 'Must be a number' })
     .int()
-    .min(2, 'Number of sections must be at least 2 for this calculation.'),
+    .min(1, 'Number of sections must be at least 1.'),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -78,7 +76,6 @@ export function SolarCalcForm() {
     defaultValues: {
       length: undefined,
       width: undefined,
-      otherMeasurements: '',
       plateSize: 45,
       plates: undefined,
       sections: undefined,
@@ -92,12 +89,16 @@ export function SolarCalcForm() {
       const validation = await validateRailMeasurements({
         length: values.length,
         width: values.width,
-        otherMeasurements: values.otherMeasurements,
       });
 
-      const calculation =
-        (values.plates * values.plateSize - 24) / (values.sections - 1);
-
+      let calculation;
+      if (values.sections === 1) {
+        calculation = (values.plates * values.plateSize - 24);
+      } else {
+        calculation =
+          (values.plates * values.plateSize - 24) / (values.sections - 1);
+      }
+      
       setResults({
         validation,
         calculation,
@@ -190,22 +191,6 @@ export function SolarCalcForm() {
                   )}
                 />
               </div>
-              <FormField
-                control={form.control}
-                name="otherMeasurements"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Other Measurements/Notes</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="e.g., L-shaped, contains 3 holes"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <FormField
                   control={form.control}
