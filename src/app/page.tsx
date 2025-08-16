@@ -11,7 +11,7 @@ export default function Home() {
             SolarCalc
           </h1>
           <p className="text-lg text-muted-foreground max-w-md">
-            Enter your ranch rail measurements to validate and calculate specifications for solar panel installation.
+            Ingrese las especificaciones de su panel para calcular la distancia entre las patas del riel.
           </p>
         </div>
         <SolarCalcForm />

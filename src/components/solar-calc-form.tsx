@@ -34,16 +34,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
-import { validateRailMeasurements } from '@/ai/flows/validate-rail-measurements';
-import type { ValidateRailMeasurementsOutput } from '@/ai/flows/validate-rail-measurements';
 
 const formSchema = z.object({
-  length: z.coerce
-    .number({ invalid_type_error: 'Must be a number' })
-    .min(0.1, 'Length is required.'),
-  width: z.coerce
-    .number({ invalid_type_error: 'Must be a number' })
-    .min(0.1, 'Width is required.'),
   plateSize: z.coerce
     .number({ invalid_type_error: 'Must be a number' })
     .min(1, 'Plate size must be at least 1.'),
@@ -56,7 +48,6 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 interface ResultState {
-  validation: ValidateRailMeasurementsOutput | null;
   calculation: number | null;
   error: string | null;
   inputs: FormValues | null;
@@ -70,8 +61,6 @@ export function SolarCalcForm() {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      length: undefined,
-      width: undefined,
       plateSize: 45,
       plates: undefined,
     },
@@ -81,16 +70,10 @@ export function SolarCalcForm() {
     setIsLoading(true);
     setResults(null);
     try {
-      const validation = await validateRailMeasurements({
-        length: values.length,
-        width: values.width,
-      });
-
       // User's formula: ((plates * plateSize) - 24) / (plates - 1)
       const calculation = (values.plates * values.plateSize - 24) / (values.plates - 1);
       
       setResults({
-        validation,
         calculation,
         error: null,
         inputs: values,
@@ -99,15 +82,14 @@ export function SolarCalcForm() {
       console.error('An error occurred:', error);
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
       setResults({
-        validation: null,
         calculation: null,
-        error: `Failed to get validation. ${errorMessage}`,
+        error: `Failed to calculate. ${errorMessage}`,
         inputs: values,
       });
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not validate measurements. Please try again.',
+        description: 'Could not perform calculation. Please try again.',
       });
     } finally {
       setIsLoading(false);
@@ -122,7 +104,6 @@ export function SolarCalcForm() {
       timestamp: new Date().toISOString(),
       inputs: results.inputs,
       results: {
-        aiValidation: results.validation,
         calculatedMeasurement: results.calculation,
       },
     };
@@ -144,7 +125,7 @@ export function SolarCalcForm() {
       <Card className="w-full transition-all duration-500 ease-in-out">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl font-headline">
-            <Ruler className="h-6 w-6" /> Measurement Input
+            <Ruler className="h-6 w-6" /> Input
           </CardTitle>
           <CardDescription>
             All length measurements should be in inches.
@@ -153,34 +134,6 @@ export function SolarCalcForm() {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <FormField
-                  control={form.control}
-                  name="length"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Rail Foot Length</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="e.g., 6.5" {...field} step="0.01"/>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="width"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Rail Foot Width</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="e.g., 4" {...field} step="0.01"/>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField
                   control={form.control}
@@ -217,7 +170,7 @@ export function SolarCalcForm() {
                 ) : (
                   <Calculator className="mr-2 h-4 w-4" />
                 )}
-                Calculate & Validate
+                Calculate
               </Button>
             </CardFooter>
           </form>
@@ -230,23 +183,6 @@ export function SolarCalcForm() {
             <CardTitle className="text-2xl font-headline">Results</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            {results.validation && (
-              <Alert variant={results.validation.isValid ? 'default' : 'destructive'}>
-                {results.validation.isValid ? (
-                    <CheckCircle2 className="h-4 w-4" />
-                ) : (
-                    <AlertCircle className="h-4 w-4" />
-                )}
-                <AlertTitle>
-                  {results.validation.isValid
-                    ? 'Measurements Appear Valid'
-                    : 'Potential Issue with Measurements'}
-                </AlertTitle>
-                <AlertDescription>
-                  {results.validation.explanation}
-                </AlertDescription>
-              </Alert>
-            )}
             
             {results.calculation !== null && (
               <div className="p-4 rounded-md bg-secondary/50">
